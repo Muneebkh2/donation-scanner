@@ -1,0 +1,9 @@
+easyocr==1.7.2
+flask==3.1.0
+flask-cors==5.0.0
+python-dotenv==1.0.1
+Pillow==11.1.0
+transformers==4.48.0
+torch==2.5.1
+accelerate==1.2.1
+qwen-vl-utils==0.0.8

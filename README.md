@@ -1,46 +1,184 @@
-# Getting Started with Create React App
+# Donation Book Scanner
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A web app to scan Urdu donation receipt images and extract structured data (receipt number, date, donor name, amount) using OCR. Supports single and batch image processing with an editable review step before saving.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+- **Urdu OCR**: Google Cloud Vision API (best accuracy) with EasyOCR fallback
+- **Single & Batch Processing**: Process one image or upload multiple at once
+- **Editable Review**: Correct any OCR mistakes before saving — corrections are stored as training data
+- **Duplicate Detection**: Automatically skips receipts with duplicate receipt numbers (نمبر شمار)
+- **Receipt # Column**: Track receipt numbers alongside date, donor, and amount
+- **CSV Export**: Export records in CSV format
+- **Training Data Collection**: Every OCR result + correction is saved for future custom model training
+- **Mobile-Friendly**: Responsive UI, works on phone browsers
 
-### `npm start`
+## Tech Stack
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+- **Frontend**: React 19, TypeScript, TailwindCSS, Lucide icons
+- **Backend**: Python Flask, EasyOCR, Google Cloud Vision API
+- **Build Tool**: Create React App
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+---
 
-### `npm test`
+## Running Locally
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### Prerequisites
 
-### `npm run build`
+- **Node.js** 16+ and **npm**
+- **Python** 3.10+
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 1. Clone the project
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+git clone <your-repo-url>
+cd donation-book-scanner
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### 2. Install & start the Python OCR backend
 
-### `npm run eject`
+```bash
+cd ocr-backend
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+# Create virtual environment (first time only)
+python3 -m venv venv
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+# Activate it
+source venv/bin/activate        # Linux/Mac
+# venv\Scripts\activate          # Windows
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+# Install dependencies (first time only)
+pip install -r requirements.txt
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+# Start the backend server
+python3 server.py
+```
 
-## Learn More
+The backend runs at **http://localhost:5000**. You should see:
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+```
+Loading EasyOCR models for Urdu, Arabic, English...
+EasyOCR models loaded successfully!
+Starting Urdu OCR server on port 5000...
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+> **Note:** First startup downloads ~1GB of EasyOCR models. This only happens once.
+
+### 3. Install & start the React frontend
+
+Open a **new terminal**:
+
+```bash
+cd donation-book-scanner
+npm install        # first time only
+npm start
+```
+
+The frontend opens at **http://localhost:3000**.
+
+---
+
+## Google Vision API Key (Optional, Recommended)
+
+Google Vision gives much better results for handwritten Urdu text. Free tier: **1,000 requests/month**.
+
+### How to get a key:
+1. Go to [Google Cloud Console](https://console.cloud.google.com)
+2. Create a project (or use existing)
+3. Enable **Cloud Vision API**
+4. Go to **Credentials** → Create **API Key**
+
+### How to use it:
+- **Option A (UI)**: Click "Set Google Vision API Key" button in the app
+- **Option B (env var)**: Set before starting the backend:
+  ```bash
+  GOOGLE_VISION_API_KEY=your_key_here python3 server.py
+  ```
+
+Without a key, the app uses EasyOCR (less accurate for handwritten Urdu but fully free and offline).
+
+---
+
+## Usage
+
+1. **Upload Image(s)**: Use camera or upload receipt image(s)
+2. **Process**: Click "Process with Google Vision OCR" (or EasyOCR)
+3. **Review & Correct**: OCR results appear in editable fields — fix any mistakes (e.g. receipt 201 → 401)
+4. **Confirm & Save**: Click to save the record. Corrections are automatically stored as training data
+5. **Export**: Click "Export CSV" to download all records
+
+### Batch Mode
+- Upload multiple images at once
+- All are processed sequentially
+- Review all results, click any row to edit
+- Click "Confirm & Save All" when done
+
+### Duplicate Detection
+If a receipt number already exists in your records, it will be flagged as a duplicate and skipped automatically.
+
+---
+
+## Project Structure
+
+```
+donation-book-scanner/
+├── src/
+│   ├── components/
+│   │   ├── OCRProcessor.tsx       # Single image OCR with review step
+│   │   ├── BatchOCRProcessor.tsx  # Batch OCR with review step
+│   │   ├── CameraCapture.tsx      # Camera/upload UI
+│   │   └── DataTable.tsx          # Records table with edit/export
+│   ├── config.ts                  # Backend URL configuration
+│   ├── types.ts                   # TypeScript interfaces
+│   ├── utils/
+│   │   ├── dataParser.ts          # Text parsing utilities
+│   │   └── storage.ts             # localStorage helpers
+│   └── App.tsx                    # Main app component
+├── ocr-backend/
+│   ├── server.py                  # Flask API server
+│   ├── requirements.txt           # Python dependencies
+│   ├── training_data/
+│   │   ├── images/                # Saved receipt images
+│   │   └── labels.jsonl           # OCR results + corrections
+│   ├── Dockerfile                 # For Hugging Face Spaces deployment
+│   └── requirements-hf.txt       # Lean deps for cloud deployment
+├── DEPLOY.md                      # Free deployment guide (HF + Vercel)
+└── package.json
+```
+
+## API Endpoints (Backend)
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/health` | GET | Health check, shows OCR engine status |
+| `/ocr` | POST | Process image, extract receipt fields |
+| `/training-stats` | GET | Training data statistics |
+| `/training-data/correct` | POST | Submit field corrections |
+
+---
+
+## Deployment
+
+See [DEPLOY.md](./DEPLOY.md) for free deployment instructions using **Hugging Face Spaces** (backend) + **Vercel** (frontend).
+
+---
+
+## Troubleshooting
+
+### Backend won't start
+- Make sure you activated the virtual environment: `source venv/bin/activate`
+- If port 5000 is busy: `PORT=5001 python3 server.py` (update `src/config.ts` too)
+
+### OCR not accurate
+- Use Google Vision API key for best handwritten Urdu results
+- Ensure good lighting and clear focus when photographing receipts
+- Use the review step to correct mistakes — this also improves future training data
+
+### Camera not working
+- Grant camera permissions in your browser
+- HTTPS required in production (localhost works without it)
+- Try uploading an image file instead
+
+## License
+
+MIT
